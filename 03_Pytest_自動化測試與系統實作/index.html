@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>社團活動報名與 QR Code 簽到系統（雙視角版）</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* Top Navigation Bar */
+    .topbar {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.15);
+    }
+
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-badge {
+      background: #3b82f6;
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .view-tabs {
+      display: flex;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+
+    .view-tab {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .view-tab.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Student Mobile View */
+    .student-wrapper {
+      max-width: 440px;
+      margin: 0 auto;
+    }
+
+    .phone-card {
+      background: var(--surface);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .event-hero {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+      color: #ffffff;
+      padding: 22px 20px;
+    }
+
+    .event-hero h1 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .event-meta {
+      font-size: 13px;
+      color: #dbeafe;
+      margin-bottom: 14px;
+    }
+
+    .capacity-bar-wrap {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      height: 8px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .capacity-bar {
+      background: #4ade80;
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .capacity-text {
+      font-size: 12px;
+      color: #eff6ff;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .sub-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .sub-tab {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+
+    .sub-tab.active {
+      color: var(--primary);
+      background: var(--surface);
+      border-bottom-color: var(--primary);
+    }
+
+    .card-body {
+      padding: 20px;
+    }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #334155;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    .checkbox-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .chip-check {
+      flex: 1;
+      min-width: 140px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .price-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 16px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .price-label {
+      font-size: 13px;
+      color: #1e40af;
+    }
+
+    .price-formula {
+      font-size: 11px;
+      color: #3b82f6;
+    }
+
+    .price-value {
+      font-size: 24px;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-success:hover {
+      background: #15803d;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    /* Ticket Card */
+    .ticket {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      background: #ffffff;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .status-unpaid {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+
+    .status-paid {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .status-checked {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .qr-box {
+      width: 168px;
+      height: 168px;
+      margin: 14px auto;
+      padding: 10px;
+      border: 2px solid #0f172a;
+      border-radius: 12px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .token-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: var(--surface-alt);
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      word-break: break-all;
+      margin: 8px 0 12px;
+    }
+
+    .alert {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-top: 12px;
+      font-weight: 500;
+    }
+
+    .alert-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .alert-success {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #bbf7d0;
+    }
+
+    .alert-info {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+
+    /* Admin Dashboard */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .stat-title {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .admin-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .admin-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .panel h2 {
+      font-size: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: var(--surface-alt);
+    }
+
+    .scan-result {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 13px;
+    }
+
+    .scan-result.ok {
+      background: var(--success-bg);
+      border-color: #86efac;
+      color: #14532d;
+    }
+
+    .scan-result.err {
+      background: var(--danger-bg);
+      border-color: #fca5a5;
+      color: #7f1d1d;
+    }
+
+    .helper-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>ClubPass 社團活動報名與 QR Code 簽到系統</span>
+        <span class="brand-badge">雙視角 Demo</span>
+      </div>
+      <div class="view-tabs">
+        <button class="view-tab active" id="tab-student" onclick="switchView('student')">📱 學生前台</button>
+        <button class="view-tab" id="tab-admin" onclick="switchView('admin')">🖥️ 幹部後台</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================== 學生前台 ==================== -->
+    <section id="view-student" class="student-wrapper">
+      <div class="phone-card">
+        <div class="event-hero">
+          <h1>熱舞社期末成果發表會</h1>
+          <div class="event-meta">2026-12-23 (三) 18:30 · 活動中心演藝廳 · 原價 NT$ 200</div>
+          <div class="capacity-bar-wrap">
+            <div class="capacity-bar" id="hero-cap-bar"></div>
+          </div>
+          <div class="capacity-text">
+            <span id="hero-cap-text">已報名 0 / 50 人</span>
+            <span id="hero-cap-left">剩餘 50 名</span>
+          </div>
+        </div>
+
+        <div class="sub-tabs">
+          <button class="sub-tab active" id="subtab-ticket" onclick="switchStudentSub('ticket')">🎫 我的電子票券</button>
+          <button class="sub-tab" id="subtab-register" onclick="switchStudentSub('register')">📝 新增報名</button>
+        </div>
+
+        <!-- 子分頁：我的電子票券 -->
+        <div class="card-body" id="student-ticket-pane">
+          <div class="form-group">
+            <label for="ticket-selector">切換目前查看的學生票券（模擬不同學生手機）</label>
+            <select id="ticket-selector" onchange="renderStudentTicket()"></select>
+          </div>
+          <div id="student-ticket-card"></div>
+        </div>
+
+        <!-- 子分頁：新增報名 -->
+        <div class="card-body hidden" id="student-register-pane">
+          <div class="helper-row">
+            <span style="font-size:12px;color:var(--muted);">填寫報名資料</span>
+            <button class="btn btn-secondary btn-sm" type="button" onclick="fillDemoStudent()">帶入新學生資料</button>
+          </div>
+          <form onsubmit="handleRegister(event)">
+            <div class="form-group">
+              <label for="reg-name">姓名</label>
+              <input type="text" id="reg-name" placeholder="例如：林小華" required />
+            </div>
+            <div class="form-group">
+              <label for="reg-id">學號</label>
+              <input type="text" id="reg-id" placeholder="例如：S1120412" required />
+            </div>
+            <div class="form-group">
+              <label for="reg-email">校園 Email</label>
+              <input type="email" id="reg-email" placeholder="例如：lin@school.edu" required />
+            </div>
+            <div class="form-group">
+              <label>優惠身分</label>
+              <div class="checkbox-row">
+                <label class="chip-check">
+                  <input type="checkbox" id="reg-member" onchange="updatePricePreview()" />
+                  社員 8 折
+                </label>
+                <label class="chip-check">
+                  <input type="checkbox" id="reg-early" onchange="updatePricePreview()" />
+                  早鳥折 50 元
+                </label>
+              </div>
+            </div>
+
+            <div class="price-box">
+              <div>
+                <div class="price-label">應付票價（最低保底 0 元）</div>
+                <div class="price-formula" id="price-formula">原價 200</div>
+              </div>
+              <div class="price-value" id="price-value">NT$ 200</div>
+            </div>
+
+            <button class="btn btn-primary btn-block" type="submit">送出報名並領取 QR Code</button>
+            <div id="register-alert"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 幹部後台 ==================== -->
+    <section id="view-admin" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-title">總報名人數 / 上限</div>
+          <div class="stat-value" id="stat-total">0 / 50</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">已完成繳費</div>
+          <div class="stat-value" id="stat-paid" style="color:var(--primary);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">已掃碼核銷入場</div>
+          <div class="stat-value" id="stat-checked" style="color:var(--success);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">實收總金額 (已繳費)</div>
+          <div class="stat-value" id="stat-revenue">NT$ 0</div>
+        </div>
+      </div>
+
+      <div class="admin-grid">
+        <!-- 左側：名單管理 -->
+        <div class="panel">
+          <h2>
+            <span>報名名單與繳費管理</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:500;">點擊「帶入掃碼」快速測試</span>
+          </h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>學號 / 姓名</th>
+                  <th>票價</th>
+                  <th>狀態</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="admin-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 右側：掃碼核銷機 -->
+        <div class="panel">
+          <h2>
+            <span>現場掃碼核銷機</span>
+            <button class="btn btn-danger btn-sm" type="button" onclick="fillFakeToken()">帶入偽造 Token</button>
+          </h2>
+          <div class="form-group">
+            <label for="scan-input">掃描或貼上 QR Code Token</label>
+            <input type="text" id="scan-input" placeholder="CLUB-DANCE-..." />
+          </div>
+          <button class="btn btn-success btn-block" type="button" onclick="handleCheckIn()">🔍 現場掃碼入場（核銷）</button>
+          <div id="scan-result" class="scan-result">
+            等待掃碼... 可從左側名單點「帶入掃碼」，或測試偽造 Token。
+          </div>
+
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);">
+            <strong>防弊攔截規則（對應 Pytest 測試）：</strong>
+            <ul style="margin:6px 0 0 18px;line-height:1.7;">
+              <li>未繳費入場 → <code>UnpaidCheckInError</code></li>
+              <li>重複刷碼入場 → <code>DuplicateCheckInError</code></li>
+              <li>偽造 / 不存在 → <code>InvalidTokenError</code></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const EVENT_NAME = "DANCE";
+    const BASE_PRICE = 200;
+    const MAX_CAPACITY = 50;
+
+    let registrations = [
+      {
+        name: "陳冠宇",
+        studentId: "S1120308",
+        email: "chen@school.edu",
+        isMember: true,
+        isEarlyBird: true,
+        fee: 110,
+        token: "CLUB-DANCE-S1120308-83743818",
+        isPaid: true,
+        isCheckedIn: false
+      }
+    ];
+
+    let demoSeq = 1;
+
+    function calculateTicketFee(basePrice, isMember, isEarlyBird) {
+      let price = isMember ? basePrice * 0.8 : basePrice;
+      if (isEarlyBird) price -= 50;
+      return Math.max(0, Math.floor(price));
+    }
+
+    function generateQrSvg(text) {
+      // 產生離線可用的確定性偽 QR Code SVG（包含三個定位方塊與雜湊資料格）
+      const size = 21;
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const isFinder = (r, c) =>
+        (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+
+      const finderPixel = (lr, lc) => {
+        if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return true;
+        if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return true;
+        return false;
+      };
+
+      let rects = "";
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          let on = false;
+          if (r < 7 && c < 7) on = finderPixel(r, c);
+          else if (r < 7 && c >= size - 7) on = finderPixel(r, c - (size - 7));
+          else if (r >= size - 7 && c < 7) on = finderPixel(r - (size - 7), c);
+          else {
+            const seed = Math.imul(hash ^ (r * 31 + c * 17), 2654435761) >>> 0;
+            on = (seed & 3) === 0 || (seed & 7) === 3;
+          }
+          if (on) {
+            rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0f172a"/>`;
+          }
+        }
+      }
+      return `<svg viewBox="0 0 ${size} ${size}" width="144" height="144" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+    }
+
+    function switchView(view) {
+      document.getElementById("view-student").classList.toggle("hidden", view !== "student");
+      document.getElementById("view-admin").classList.toggle("hidden", view !== "admin");
+      document.getElementById("tab-student").classList.toggle("active", view === "student");
+      document.getElementById("tab-admin").classList.toggle("active", view === "admin");
+      renderAll();
+    }
+
+    function switchStudentSub(sub) {
+      document.getElementById("student-ticket-pane").classList.toggle("hidden", sub !== "ticket");
+      document.getElementById("student-register-pane").classList.toggle("hidden", sub !== "register");
+      document.getElementById("subtab-ticket").classList.toggle("active", sub === "ticket");
+      document.getElementById("subtab-register").classList.toggle("active", sub === "register");
+    }
+
+    function updatePricePreview() {
+      const isMember = document.getElementById("reg-member").checked;
+      const isEarly = document.getElementById("reg-early").checked;
+      const fee = calculateTicketFee(BASE_PRICE, isMember, isEarly);
+      let formula = `原價 ${BASE_PRICE}`;
+      if (isMember) formula += " × 0.8 (社員)";
+      if (isEarly) formula += " − 50 (早鳥)";
+      document.getElementById("price-formula").textContent = formula;
+      document.getElementById("price-value").textContent = `NT$ ${fee}`;
+    }
+
+    function fillDemoStudent() {
+      const num = String(410 + demoSeq).padStart(4, "0");
+      document.getElementById("reg-name").value = `林小華 ${demoSeq}`;
+      document.getElementById("reg-id").value = `S112${num}`;
+      document.getElementById("reg-email").value = `student${demoSeq}@school.edu`;
+      document.getElementById("reg-member").checked = true;
+      document.getElementById("reg-early").checked = true;
+      demoSeq++;
+      updatePricePreview();
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const alertEl = document.getElementById("register-alert");
+      const name = document.getElementById("reg-name").value.trim();
+      const studentId = document.getElementById("reg-id").value.trim().toUpperCase();
+      const email = document.getElementById("reg-email").value.trim();
+      const isMember = document.getElementById("reg-member").checked;
+      const isEarlyBird = document.getElementById("reg-early").checked;
+
+      if (studentId.length < 5 || !email.includes("@")) {
+        alertEl.innerHTML = `<div class="alert alert-danger">InvalidInputError：學號或 Email 格式不正確</div>`;
+        return;
+      }
+      if (registrations.some(r => r.studentId === studentId)) {
+        alertEl.innerHTML = `<div class="alert alert-danger">DuplicateRegistrationError：學號 ${studentId} 已報名過</div>`;
+        return;
+      }
+      if (registrations.length >= MAX_CAPACITY) {
+        alertEl.innerHTML = `<div class="alert alert-danger">CapacityFullError：活動名額已額滿</div>`;
+        return;
+      }
+
+      const fee = calculateTicketFee(BASE_PRICE, isMember, isEarlyBird);
+      const randHex = Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, "0");
+      const token = `CLUB-${EVENT_NAME}-${studentId}-${randHex}`;
+
+      registrations.push({
+        name, studentId, email, isMember, isEarlyBird, fee, token,
+        isPaid: false, isCheckedIn: false
+      });
+
+      e.target.reset();
+      updatePricePreview();
+      alertEl.innerHTML = "";
+      renderAll();
+      document.getElementById("ticket-selector").value = token;
+      renderStudentTicket();
+      switchStudentSub("ticket");
+    }
+
+    function renderStudentTicket() {
+      const token = document.getElementById("ticket-selector").value;
+      const reg = registrations.find(r => r.token === token) || registrations[0];
+      const container = document.getElementById("student-ticket-card");
+      if (!reg) {
+        container.innerHTML = `<div class="alert alert-info">目前尚無票券，請先新增報名。</div>`;
+        return;
+      }
+
+      let statusHtml = `<span class="status-badge status-unpaid">● 待繳費</span>`;
+      if (reg.isCheckedIn) {
+        statusHtml = `<span class="status-badge status-checked">✔ 已核銷入場</span>`;
+      } else if (reg.isPaid) {
+        statusHtml = `<span class="status-badge status-paid">● 已繳費（待驗票）</span>`;
+      }
+
+      container.innerHTML = `
+        <div class="ticket">
+          ${statusHtml}
+          <h3 style="margin-top:10px;font-size:18px;">${reg.name}（${reg.studentId}）</h3>
+          <div style="font-size:13px;color:var(--muted);margin-top:2px;">
+            票價：NT$ ${reg.fee}
+            ${reg.isMember ? " · 社員8折" : ""}
+            ${reg.isEarlyBird ? " · 早鳥折50" : ""}
+          </div>
+          <div class="qr-box">${generateQrSvg(reg.token)}</div>
+          <div class="token-text">${reg.token}</div>
+          <div style="font-size:12px;color:var(--muted);">
+            入場時請出示此畫面供社團幹部掃描核銷。<br/>
+            （學生前台無法自行確認繳費或核銷）
+          </div>
+        </div>
+      `;
+    }
+
+    function confirmPayment(token) {
+      const reg = registrations.find(r => r.token === token);
+      if (reg) {
+        reg.isPaid = true;
+        renderAll();
+      }
+    }
+
+    function loadTokenToScanner(token) {
+      document.getElementById("scan-input").value = token;
+    }
+
+    function fillFakeToken() {
+      document.getElementById("scan-input").value = "FAKE-TOKEN-999999";
+    }
+
+    function handleCheckIn() {
+      const token = document.getElementById("scan-input").value.trim();
+      const box = document.getElementById("scan-result");
+      const reg = registrations.find(r => r.token === token);
+
+      if (!reg) {
+        box.className = "scan-result err";
+        box.innerHTML = `<strong>❌ InvalidTokenError</strong><br/>偽造或不存在的 QR Code：<code>${token || "(空白)"}</code>`;
+        return;
+      }
+      if (!reg.isPaid) {
+        box.className = "scan-result err";
+        box.innerHTML = `<strong>⚠️ UnpaidCheckInError（攔截未繳費）</strong><br/>${reg.name}（${reg.studentId}）尚未完成繳費，禁止入場。`;
+        return;
+      }
+      if (reg.isCheckedIn) {
+        box.className = "scan-result err";
+        box.innerHTML = `<strong>⛔ DuplicateCheckInError（攔截重複刷碼）</strong><br/>${reg.name}（${reg.studentId}）已核銷過，禁止重複入場。`;
+        return;
+      }
+
+      reg.isCheckedIn = true;
+      renderAll();
+      box.className = "scan-result ok";
+      box.innerHTML = `<strong>✅ 現場掃碼核銷成功（耗時 &lt; 0.1 秒）</strong><br/>歡迎 ${reg.name}（${reg.studentId}）入場！`;
+    }
+
+    function renderAll() {
+      const total = registrations.length;
+      const paid = registrations.filter(r => r.isPaid).length;
+      const checked = registrations.filter(r => r.isCheckedIn).length;
+      const revenue = registrations.filter(r => r.isPaid).reduce((sum, r) => sum + r.fee, 0);
+
+      // Update Hero Capacity
+      const pct = Math.min(100, (total / MAX_CAPACITY) * 100);
+      document.getElementById("hero-cap-bar").style.width = `${pct}%`;
+      document.getElementById("hero-cap-text").textContent = `已報名 ${total} / ${MAX_CAPACITY} 人`;
+      document.getElementById("hero-cap-left").textContent = `剩餘 ${MAX_CAPACITY - total} 名`;
+
+      // Update Ticket Selector
+      const sel = document.getElementById("ticket-selector");
+      const prevVal = sel.value;
+      sel.innerHTML = registrations
+        .map(r => `<option value="${r.token}">${r.name}（${r.studentId}）</option>`)
+        .join("");
+      if (registrations.some(r => r.token === prevVal)) {
+        sel.value = prevVal;
+      }
+      renderStudentTicket();
+
+      // Update Admin Stats
+      document.getElementById("stat-total").textContent = `${total} / ${MAX_CAPACITY}`;
+      document.getElementById("stat-paid").textContent = paid;
+      document.getElementById("stat-checked").textContent = checked;
+      document.getElementById("stat-revenue").textContent = `NT$ ${revenue}`;
+
+      // Update Admin Table
+      const tbody = document.getElementById("admin-tbody");
+      tbody.innerHTML = registrations.map(r => {
+        let badge = `<span class="status-badge status-unpaid">待繳費</span>`;
+        if (r.isCheckedIn) badge = `<span class="status-badge status-checked">已核銷</span>`;
+        else if (r.isPaid) badge = `<span class="status-badge status-paid">已繳費</span>`;
+
+        const payBtn = r.isPaid
+          ? ""
+          : `<button class="btn btn-primary btn-sm" onclick="confirmPayment('${r.token}')">確認繳費</button> `;
+
+        return `
+          <tr>
+            <td><strong>${r.name}</strong><br/><span style="font-size:11px;color:var(--muted);">${r.studentId}</span></td>
+            <td>NT$ ${r.fee}</td>
+            <td>${badge}</td>
+            <td>
+              ${payBtn}
+              <button class="btn btn-secondary btn-sm" onclick="loadTokenToScanner('${r.token}')">帶入掃碼</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
