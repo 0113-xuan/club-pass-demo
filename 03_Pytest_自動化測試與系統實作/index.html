@@ -360,6 +360,7 @@
       color: var(--success);
     }
 
+    .qr-box svg { width: 100%; height: 100%; display: block; }
     .qr-box {
       width: 168px;
       height: 168px;
@@ -519,7 +520,46 @@
       gap: 8px;
       flex-wrap: wrap;
     }
+
+    /* Scanned Token Modal Card */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-card {
+      background: #ffffff;
+      border-radius: 18px;
+      max-width: 380px;
+      width: 100%;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+    .modal-card h3 {
+      font-size: 18px;
+      margin-bottom: 6px;
+      color: #0f172a;
+    }
+    .modal-token-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e3a8a;
+      background: #eff6ff;
+      border: 2px dashed #3b82f6;
+      padding: 12px;
+      border-radius: 12px;
+      word-break: break-all;
+      margin: 14px 0;
+    }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 </head>
 <body>
 
@@ -528,7 +568,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>ClubPass 社團活動報名與 QR Code 簽到系統</span>
-        <span class="brand-badge">雙視角 Demo</span>
+        <span class="brand-badge">雙視角 · 真實 QR Code 版</span>
       </div>
       <div class="view-tabs">
         <button class="view-tab active" id="tab-student" onclick="switchView('student')">📱 學生前台</button>
@@ -688,6 +728,21 @@
 
   </main>
 
+  <!-- 掃碼後跳出的編號卡片 -->
+  <div id="token-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div style="font-size:32px;margin-bottom:6px;">🎫</div>
+      <h3>QR Code 掃描成功</h3>
+      <p style="font-size:13px;color:#64748b;">系統已讀取到這張票券的唯一編號：</p>
+      <div class="modal-token-box" id="modal-token-value"></div>
+      <div style="display:flex;gap:8px;flex-direction:column;">
+        <button class="btn btn-primary btn-block" type="button" onclick="sendScannedTokenToAdmin()">帶入幹部後台核銷</button>
+        <button class="btn btn-secondary btn-block" type="button" onclick="copyScannedToken()">複製這串編號</button>
+        <button class="btn btn-secondary btn-sm" type="button" onclick="closeTokenModal()" style="margin-top:4px;background:transparent;color:#64748b;">關閉</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const EVENT_NAME = "DANCE";
     const BASE_PRICE = 200;
@@ -715,40 +770,25 @@
       return Math.max(0, Math.floor(price));
     }
 
+    function buildQrPayload(token) {
+      // 若在網頁伺服器 (如 GitHub Pages) 上，就把「網址 + ?token=編號」放進 QR Code，手機掃完會直接開出卡片
+      if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        const baseUrl = window.location.origin + window.location.pathname;
+        return `${baseUrl}?token=${encodeURIComponent(token)}`;
+      }
+      // 本機檔案則預設連到你的 GitHub Pages 網址
+      return `https://0113-xuan.github.io/club-pass-demo/?token=${encodeURIComponent(token)}`;
+    }
+
     function generateQrSvg(text) {
-      // 產生離線可用的確定性偽 QR Code SVG（包含三個定位方塊與雜湊資料格）
-      const size = 21;
-      let hash = 2166136261;
-      for (let i = 0; i < text.length; i++) {
-        hash ^= text.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
+      // 使用標準 qrcode-generator 套件產生真正可掃描的 QR Code SVG
+      if (typeof qrcode === "function") {
+        const qr = qrcode(0, "M");
+        qr.addData(buildQrPayload(text));
+        qr.make();
+        return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
       }
-      const isFinder = (r, c) =>
-        (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
-
-      const finderPixel = (lr, lc) => {
-        if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return true;
-        if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return true;
-        return false;
-      };
-
-      let rects = "";
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          let on = false;
-          if (r < 7 && c < 7) on = finderPixel(r, c);
-          else if (r < 7 && c >= size - 7) on = finderPixel(r, c - (size - 7));
-          else if (r >= size - 7 && c < 7) on = finderPixel(r - (size - 7), c);
-          else {
-            const seed = Math.imul(hash ^ (r * 31 + c * 17), 2654435761) >>> 0;
-            on = (seed & 3) === 0 || (seed & 7) === 3;
-          }
-          if (on) {
-            rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0f172a"/>`;
-          }
-        }
-      }
-      return `<svg viewBox="0 0 ${size} ${size}" width="144" height="144" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+      return `<div style="font-size:12px;color:#dc2626;padding:12px;">無法載入 QR Code 套件，請確認網路連線後重新整理。</div>`;
     }
 
     function switchView(view) {
@@ -961,6 +1001,42 @@
     }
 
     renderAll();
+
+    let currentScannedToken = "";
+
+    function openTokenModal(token) {
+      currentScannedToken = token;
+      document.getElementById("modal-token-value").textContent = token;
+      document.getElementById("token-modal").classList.remove("hidden");
+    }
+
+    function closeTokenModal() {
+      document.getElementById("token-modal").classList.add("hidden");
+    }
+
+    function copyScannedToken() {
+      if (navigator.clipboard && currentScannedToken) {
+        navigator.clipboard.writeText(currentScannedToken).then(() => {
+          alert("已複製編號：" + currentScannedToken);
+        });
+      }
+    }
+
+    function sendScannedTokenToAdmin() {
+      closeTokenModal();
+      switchView("admin");
+      document.getElementById("scan-input").value = currentScannedToken;
+      handleCheckIn();
+    }
+
+    // 網頁一載入就檢查網址是否有 ?token=...
+    (function checkUrlToken() {
+      const params = new URLSearchParams(window.location.search);
+      const tokenFromUrl = params.get("token");
+      if (tokenFromUrl) {
+        openTokenModal(tokenFromUrl);
+      }
+    })();
   </script>
 </body>
 </html>
